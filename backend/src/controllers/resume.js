@@ -12,10 +12,11 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 ====================== */
 const extractText = async (buffer) => {
   const loadingTask = pdfjsLib.getDocument({
-  data: new Uint8Array(buffer),
-  useWorkerFetch: false,
-  isEvalSupported: false
-});
+    data: new Uint8Array(buffer),
+    useWorkerFetch: false,
+    isEvalSupported: false,
+    disableWorker: true
+  });
   const pdf = await loadingTask.promise;
 
   let text = "";
@@ -106,6 +107,9 @@ export const analyzeResume = async (req, res) => {
   try {
     const file = req.file;
     const jobDesc = req.body.jobDescription || "";
+    console.log("FILE:", file);
+    console.log("JOB DESCRIPTION:", jobDesc);
+
 
     if (!file) {
       return res.status(400).json({ message: "Resume file required" });
@@ -133,21 +137,45 @@ export const analyzeResume = async (req, res) => {
       model: "gemini-2.5-flash"
     });
 
-    const result = await model.generateContent({
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `
-You are an expert resume reviewer and ATS system.
+    let aiResponse = "";
+    try {
+      const result = await model.generateContent({
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: `
+You are an expert resume reviewer.
+
+IMPORTANT:
+- ALWAYS use proper markdown
+- Use "##" for headings
+- Use "-" for bullet points
+- Add a blank line between sections
+- Add a blank line between paragraphs
+- DO NOT write plain text blocks
+- Format everything cleanly
 
 Analyze the resume and provide:
-1. Missing important skills
-2. Suggestions to improve resume
-3. Better wording improvements
-4. Overall feedback
-5. Short professional summary
+
+## Strengths
+## Missing Skills
+## Improvements
+## Better Wording
+## Final Feedback
+
+Example format:
+
+## Strengths
+
+- Point 1
+- Point 2
+
+## Improvements
+
+- Point 1
+- Point 2
 
 Resume:
 ${text}
@@ -155,15 +183,35 @@ ${text}
 Job Description:
 ${jobDesc}
 `
-            }
-          ]
-        }
-      ]
-    });
+              }
+            ]
+          }
+        ]
+      });
+      aiResponse =
+        result.response.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    } catch (err) {
+      console.log("Gemini error:", err.message);
+    }
 
-    const aiResponse =
-      result.response.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "No suggestions generated.";
+    if (!aiResponse) {
+      aiResponse = `
+## Basic Analysis
+
+### Strengths
+- Skills detected: ${skills.length ? skills.join(", ") : "No major skills detected"}
+
+### Missing Skills
+- ${missingSkills.join(", ") || "None"}
+
+### Improvements
+- Add more relevant keywords
+- Improve formatting
+- Add measurable achievements
+
+⚠️ AI response unavailable, showing basic analysis.
+`;
+    }
 
     /* ======================
        FINAL RESPONSE
@@ -196,16 +244,23 @@ export const askAI = async (req, res) => {
       model: "gemini-2.5-flash"
     });
 
-    const result = await model.generateContent({
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              text: `
+    let reply = "";
+
+    try {
+      const result = await model.generateContent({
+        contents: [
+          {
+            role: "user",
+            parts: [
+              {
+                text: `
 You are an AI Resume Coach.
 
-Use the given resume to answer questions smartly.
+IMPORTANT:
+- Use clean markdown
+- Use headings (##)
+- Use bullet points (-)
+- Add spacing between sections
 
 Resume:
 ${context}
@@ -213,15 +268,29 @@ ${context}
 User Question:
 ${message}
 `
-            }
-          ]
-        }
-      ]
-    });
+              }
+            ]
+          }
+        ]
+      });
 
-    const reply =
-      result.response.candidates?.[0]?.content?.parts?.[0]?.text ||
-      "No response";
+      reply =
+        result.response.candidates?.[0]?.content?.parts?.[0]?.text || "";
+
+    } catch (err) {
+      console.log("AI CHAT ERROR:", err.message);
+    }
+
+    if (!reply) {
+      reply = `
+## Response
+
+- AI temporarily unavailable  
+- Try again later  
+
+⚠️ Showing fallback response
+`;
+    }
 
     res.json({ reply });
 

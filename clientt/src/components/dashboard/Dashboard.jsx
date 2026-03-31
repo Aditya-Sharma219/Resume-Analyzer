@@ -28,7 +28,7 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="flex bg-black text-white">
+    <div className="flex h-screen overflow-hidden bg-black text-white">
 
       {/* 🔵 FIXED SIDEBAR */}
       <div className="w-64 fixed left-0 top-0 h-screen bg-gradient-to-b from-zinc-900 to-black p-6 border-r border-zinc-800">
@@ -63,7 +63,7 @@ const Dashboard = () => {
       </div>
 
       {/* 🔷 MAIN CONTENT */}
-      <div className="ml-64 flex-1 p-8 min-h-screen">
+      <div className="ml-64 flex-1 p-8 h-screen overflow-y-auto">
 
         {/* HEADER */}
         <div className="flex justify-between items-center mb-10">

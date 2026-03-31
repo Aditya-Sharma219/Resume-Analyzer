@@ -6,17 +6,20 @@ import { analyzeResume, askAI } from "../controllers/resume.js";
 const router = express.Router();
 
 /* ======================
-   MULTER CONFIG (SAFE)
+   🔥 MULTER CONFIG (FIXED)
 ====================== */
+const storage = multer.memoryStorage(); // ✅ IMPORTANT
+
 const upload = multer({
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+  storage, // ✅ THIS WAS MISSING
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
   fileFilter: (req, file, cb) => {
     if (file.mimetype === "application/pdf") {
       cb(null, true);
     } else {
       cb(new Error("Only PDF files are allowed"), false);
     }
-  }
+  },
 });
 
 /* ======================
@@ -26,11 +29,16 @@ router.post(
   "/analyze",
   protect,
   upload.single("resume"),
+  (req, res, next) => {
+    // 🔥 DEBUG (remove later)
+    console.log("FILE RECEIVED:", req.file?.originalname);
+    next();
+  },
   analyzeResume
 );
 
 /* ======================
-   AI CHAT (RESUME CONTEXT)
+   AI CHAT
 ====================== */
 router.post(
   "/ai",
