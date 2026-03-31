@@ -1,12 +1,9 @@
 import natural from "natural";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import dotenv from "dotenv";
-import { createRequire } from "module";
+import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 
 dotenv.config();
-
-const require = createRequire(import.meta.url);
-const pdfParse = require("pdf-parse");
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
@@ -14,10 +11,25 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
    EXTRACT TEXT FROM PDF
 ====================== */
 const extractText = async (buffer) => {
-  const data = await pdfParse(buffer);
-  return data.text;
-};
+  const loadingTask = pdfjsLib.getDocument({
+  data: new Uint8Array(buffer),
+  useWorkerFetch: false,
+  isEvalSupported: false
+});
+  const pdf = await loadingTask.promise;
 
+  let text = "";
+
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const content = await page.getTextContent();
+
+    const strings = content.items.map(item => item.str);
+    text += strings.join(" ") + "\n";
+  }
+
+  return text;
+};
 /* ======================
    SKILL DATABASE (UPGRADED)
 ====================== */
