@@ -1,20 +1,21 @@
-import { Routes, Route } from "react-router-dom";
-
+import { useEffect } from "react";
+import { Route, Routes } from "react-router-dom";
 import Login from "./components/pages/Login";
 import Signup from "./components/pages/Signup";
 import Dashboard from "./components/dashboard/Dashboard";
 import PrivateRoute from "./components/PrivateRoute";
 import AIChat from "./components/chat/AIChat";
+import { applyTheme } from "./components/theme/useTheme";
 
 function App() {
+  useEffect(() => {
+    applyTheme(localStorage.getItem("theme") || "dark");
+  }, []);
+
   return (
     <Routes>
-
-      {/* Public Routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
-
-      {/* Protected Dashboard */}
       <Route
         path="/"
         element={
@@ -23,8 +24,6 @@ function App() {
           </PrivateRoute>
         }
       />
-
-      {/* AI Resume Coach */}
       <Route
         path="/ai"
         element={
@@ -33,7 +32,6 @@ function App() {
           </PrivateRoute>
         }
       />
-
     </Routes>
   );
 }
